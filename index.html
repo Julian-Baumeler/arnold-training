@@ -78,6 +78,7 @@ footer a{color:var(--sub)}
 #player{position:fixed;left:0;right:0;bottom:0;z-index:6;border-radius:24px 24px 0 0;padding:14px 16px calc(14px + env(safe-area-inset-bottom));display:none;flex-direction:column;gap:11px}
 body.anim #player{display:flex}
 body.anim .legend,body.anim .views{display:none}
+body.film header,body.film #sheet,body.film #player,body.film .legend,body.film .views,body.film footer{display:none!important}
 .pl-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
 .pl-kicker{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--pri)}
 .pl-top h2{margin:3px 0 0;font-size:18px;letter-spacing:-.015em}
@@ -140,7 +141,7 @@ const EX=[
  {id:'pike',day:'push',n:2,name:'Pike push-up ladder',orig:'Pike push-up variation',sets:'3 × 6–10 · RPT',rpt:1,cue:'Hips high, head travels between the hands toward the floor.',hard:'Pike push-up with a 4-second lowering and a 1-second pause at the floor.',med:'Standard pike push-up, hips high, no pause.',easy:'Kneeling pike push-up: knees down, hips back and up, bend the elbows.',hits:{frontDelt:2,sideDelt:1,triceps:1,chest:1,upperBack:1}},
  {id:'diamond',day:'push',n:3,name:'Diamond push-up ladder',orig:'Dips variation',sets:'3 × 6–10',rpt:0,cue:'Straight sets on one rung. Elbows brush your ribs, lower chest to the hands.',hard:'Pseudo-planche close-grip push-up: hands by the lower ribs, lean forward, elbows tight.',med:'Diamond push-up, thumbs and index fingers touching.',easy:'Knee diamond push-up.',hits:{triceps:2,chest:1,frontDelt:1}},
  {id:'sphinx',day:'push',n:4,name:'Sphinx press-up ladder',orig:'Dumbbell overhead triceps extension',sets:'3 × 6–10',rpt:0,cue:'Start on forearms, press up to straight arms by extending the elbows only.',hard:'Single-arm sphinx press: the other hand only touches the floor, alternate sides.',med:'Sphinx press-up from the toes.',easy:'Kneeling sphinx press-up.',hits:{triceps:2,forearms:1}},
- {id:'lateral',day:'push',n:5,name:'Side-lying lateral raise ladder',orig:'Lateral raises',sets:'3 × up to 20 (6–10 on hard)',rpt:0,cue:'Lead with the elbow, raise to shoulder height, slow on the way down.',hard:'Wide-hand pike push-up, hands about 1.5× shoulder width (6–10 reps).',med:'Side-plank lateral raise: forearm side plank, top arm sweeps from the hip up to vertical (up to 20).',easy:'Side-lying lateral raise, 3 seconds up, 3 seconds down (up to 20).',hits:{sideDelt:2,upperBack:1}},
+ {id:'lateral',day:'push',n:5,name:'Side-lying lateral raise ladder',orig:'Lateral raises',sets:'3 × up to 20 (6–10 on hard)',rpt:0,cue:'Lead with the elbow, raise to shoulder height, slow on the way down.',hard:'Wide-hand pike push-up, hands about 1.5× shoulder width (6–10 reps).',med:'Side-plank lateral raise: forearm side plank, top arm raises from the hip to shoulder height (up to 20).',easy:'Side-lying lateral raise, 3 seconds up, 3 seconds down (up to 20).',hits:{sideDelt:2,upperBack:1}},
  {id:'pulldown',day:'pull',n:1,name:'Prone Superman pulldown ladder',orig:'Chin-up variation',sets:'3 × 6–10 · RPT',rpt:1,cue:'Lie face down, drive the elbows to your ribs like a lat pulldown, squeeze 3 seconds.',hard:'Commando-crawl pulls: drag your body forward with forearms and elbows along the floor, each pull is 1 rep.',med:'Superman pulldown: arms and legs lifted, Y to W, 3-second hold at the W.',easy:'Prone Y-to-W pulldown, chest lifted, legs down, 3-second squeeze.',hits:{lats:2,biceps:1,upperBack:1,rearDelt:1}},
  {id:'row',day:'pull',n:2,name:'Prone row ladder',orig:'Inverted rows variation',sets:'3 × 6–10 · RPT',rpt:1,cue:'Pull the shoulder blades together and down, hold each rep 2 seconds.',hard:'Y-T-W complex: three positions in a row equal 1 rep, legs lifted.',med:'W-row with chest and legs lifted, 3-second hold.',easy:'W-row: elbows at 90 degrees, chest lifted, squeeze the shoulder blades.',hits:{upperBack:2,rearDelt:1,lats:1}},
  {id:'curl',day:'pull',n:3,name:'Self-resisted curl ladder',orig:'Bicep curls',sets:'3 × 6–10',rpt:0,cue:'One hand presses down on the other wrist while it curls. You set the resistance, so make 6–10 reps hard.',hard:'Single-arm max-resistance curl with a 5-second lowering, alternate arms.',med:'Hard-resistance curl with a 4-second lowering.',easy:'Moderate-resistance curl, 3 seconds up, 3 seconds down.',hits:{biceps:2,forearms:1}},
@@ -291,9 +292,9 @@ function exList(){return list();}
 async function startAnim(id,v){const ex=EX.find(e=>e.id===id);if(!ex)return;st.ex=id;st.play=true;st.v=v||st.v||'medium';if(st.s!=='full')st.s=ex.day;
   document.body.classList.add('anim');render();$('#pl-title').textContent=ex.name;$('#pl-kicker').textContent=(ex.day==='push'?'Push ':'Pull ')+ex.n+' · '+ex.sets;$('#pl-cue').textContent='Loading the rig…';
   await ensureAnim();A.set(id,st.v);st.v=A.variant;if(st.u!=null){A.freeze=st.u;}
-  A.root.visible=true;if(window.__static)window.__static.visible=false;floor.visible=true;key.castShadow=true;window.__disc.visible=false;scene.fog=new THREE.Fog(fogCol,6,16);
+  A.root.visible=true;if(window.__static)window.__static.visible=false;floor.visible=true;key.castShadow=true;bloom.strength=0.24;bloom.threshold=0.8;window.__disc.visible=false;scene.fog=new THREE.Fog(fogCol,6,16);
   A.playing=true;lastPhase=-1;buildBar();updVar();frameAnim(false);writeHash();window.__animReady=true;}
-function stopAnim(){st.play=false;document.body.classList.remove('anim');if(A)A.root.visible=false;if(window.__static)window.__static.visible=true;floor.visible=false;key.castShadow=false;window.__disc.visible=true;scene.fog=null;
+function stopAnim(){st.play=false;document.body.classList.remove('anim');if(A)A.root.visible=false;if(window.__static)window.__static.visible=true;floor.visible=false;key.castShadow=false;bloom.strength=0.38;bloom.threshold=0.72;window.__disc.visible=true;scene.fog=null;
   key.position.set(-1.6,2.6,3);key.target.position.set(0,0,0);controls.minPolarAngle=Math.PI*0.28;controls.maxPolarAngle=Math.PI*0.62;controls.maxDistance=6.5;
   fit();snap(st.view);render();}
 function buildBar(){$('#pl-bar').innerHTML=A.phases.map(p=>`<div style="flex:${p[1]}"><i></i></div>`).join('');}
@@ -301,18 +302,18 @@ function updVar(){document.querySelectorAll('#pl-var button').forEach(b=>b.class
   const txt={easy:ex.easy,medium:ex.med,hard:ex.hard}[A.variant];$('#pl-desc').innerHTML=`<b>${A.variant[0].toUpperCase()+A.variant.slice(1)}:</b> ${txt}`+(A.note?` <span style="opacity:.75">${A.note}</span>`:'');
   $('#pl-play').textContent=A.playing?'❚❚':'▶';$('#pl-speed').textContent=A.speed===1?'1×':'0.5×';}
 function frameAnim(smooth){const box=A.bounds();const c=box.getCenter(new THREE.Vector3());const dir=new THREE.Vector3(...A.cam).normalize();
-  const W=innerWidth,H=innerHeight,portrait=W<900;const top=document.querySelector('header').getBoundingClientRect().bottom;const pr=$('#player').getBoundingClientRect();
-  const bottom=pr.top-8;const x1=portrait?W:W-440;const rw=x1,rh=Math.max(140,bottom-top);
+  const W=innerWidth,H=innerHeight,portrait=W<900,film=document.body.classList.contains('film');const top=film?H*(window.__filmTop??0.2):document.querySelector('header').getBoundingClientRect().bottom;const pr=$('#player').getBoundingClientRect();
+  const bottom=film?H*(window.__filmBot??0.82):pr.top-8;const x1=film||portrait?W:W-440;const rw=x1,rh=Math.max(140,bottom-top);
   camera.aspect=W/H;camera.setViewOffset(W,H,W/2-x1/2,H/2-(top+bottom)/2,W,H);camera.updateProjectionMatrix();
   const right=new THREE.Vector3().crossVectors(new THREE.Vector3(0,1,0),dir).normalize();const up=new THREE.Vector3().crossVectors(dir,right).normalize();
   let hw=0,hh=0,hd=0;const P=A.points();let r0=1e9,r1=-1e9,u0=1e9,u1=-1e9;for(const q of P){const p=q.sub(c);const a=p.dot(right),b=p.dot(up);r0=Math.min(r0,a);r1=Math.max(r1,a);u0=Math.min(u0,b);u1=Math.max(u1,b);hd=Math.max(hd,Math.abs(p.dot(dir)));}c.addScaledVector(right,(r0+r1)/2).addScaledVector(up,(u0+u1)/2);hw=(r1-r0)/2+0.09;hh=(u1-u0)/2+0.09;
   const tn=Math.tan(camera.fov*Math.PI/360);const tv=tn*rh/H,th=tn*(W/H)*rw/W;const d=Math.max(hw/th,hh/tv)*1.02+hd*0.5;
   if(scene.fog){scene.fog.near=d*0.85;scene.fog.far=d*2.6;}
   controls.minPolarAngle=0.05;controls.maxPolarAngle=Math.PI*0.49;controls.maxDistance=9;
-  const pos=c.clone().addScaledVector(dir,d);key.target.position.copy(c);key.position.copy(c).add(new THREE.Vector3(-1.2,3.2,1.6));
+  const pos=c.clone().addScaledVector(dir,d);key.target.position.copy(c);key.position.copy(c).add(new THREE.Vector3(-0.45,4,0.6));
   if(smooth){animCam={t:0,p0:camera.position.clone(),t0:controls.target.clone(),p1:pos,t1:c};}else{controls.target.copy(c);camera.position.copy(pos);camera.lookAt(c);controls.update();}}
 let animCam=null;
-window.__t={at:t=>{A.speed=0;A.freeze=null;A.t=t;const r=A.uAt(t);lastPhase=r.i;const cue=$('#pl-cue');cue.style.transition='none';cue.style.opacity=1;cue.textContent=A.phases[r.i][2];return A.dur;},dur:()=>A.dur,V:THREE.Vector3,R:()=>({renderer,scene,composer,bloom,key,floor}),cam:()=>[camera.position.toArray(),controls.target.toArray(),camera.projectionMatrix.elements.slice(0,6)],start:startAnim,freeze:u=>{if(A){A.freeze=u;A.update(0);}},A:()=>A,frame:()=>frameAnim(false),view:(d,k)=>{A.cam=d;frameAnim(false);if(k){camera.position.sub(controls.target).multiplyScalar(k).add(controls.target);camera.lookAt(controls.target);}},skel:()=>{const s=new THREE.SkeletonHelper(A.root);s.material.depthTest=false;s.material.linewidth=3;scene.add(s);}};
+window.__t={film:(on)=>{document.body.classList.toggle('film',on);if(on){bloom.strength=0.22;bloom.threshold=0.82;}frameAnim(false);window.__base=[camera.position.clone(),controls.target.clone()];},orbit:(yaw,zoom=1,dy=0)=>{const [p,t0]=window.__base;const t=t0.clone();t.y+=dy;const v=p.clone().sub(t0).applyAxisAngle(new THREE.Vector3(0,1,0),yaw).multiplyScalar(zoom);camera.position.copy(t).add(v);controls.target.copy(t);camera.lookAt(t);},setCam:(d)=>{A.cam=d;frameAnim(false);window.__base=[camera.position.clone(),controls.target.clone()];},at:(t,tt)=>{A.speed=0;A.freeze=null;A.t=t;A.tt=tt??t;const r=A.uAt(t);lastPhase=r.i;const cue=$('#pl-cue');cue.style.transition='none';cue.style.opacity=1;cue.textContent=A.phases[r.i][2];return A.dur;},dur:()=>A.dur,V:THREE.Vector3,R:()=>({renderer,scene,composer,bloom,key,floor}),cam:()=>[camera.position.toArray(),controls.target.toArray(),camera.projectionMatrix.elements.slice(0,6)],start:startAnim,freeze:u=>{if(A){A.freeze=u;A.update(0);}},A:()=>A,frame:()=>frameAnim(false),view:(d,k)=>{A.cam=d;frameAnim(false);if(k){camera.position.sub(controls.target).multiplyScalar(k).add(controls.target);camera.lookAt(controls.target);}},skel:()=>{const s=new THREE.SkeletonHelper(A.root);s.material.depthTest=false;s.material.linewidth=3;scene.add(s);}};
 $('#pl-close').addEventListener('click',stopAnim);
 $('#pl-play').addEventListener('click',()=>{if(!A)return;A.playing=!A.playing;A.freeze=null;updVar();});
 $('#pl-speed').addEventListener('click',()=>{if(!A)return;A.speed=A.speed===1?0.5:1;updVar();});
@@ -329,6 +330,9 @@ const clock=new THREE.Clock();const cur={};for(const k in LABEL)cur[k]=0;
 const tmp=new THREE.Color();
 function frame(){
   const dt=Math.min(clock.getDelta(),0.05),t=clock.elapsedTime;
+  if(!window.__manual)renderStep(dt,t);requestAnimationFrame(frame);}
+window.__shot=(rt,T,yaw,o)=>{window.__t.orbit(yaw,o.zoom||1,o.dy||0);window.__t.at(rt,T);renderStep(1/30,T);return renderer.domElement.toDataURL('image/jpeg',0.93);};
+function renderStep(dt,t){
   if(tween){tween.t=Math.min(1,tween.t+dt*1.6);const k=1-Math.pow(1-tween.t,3);setCam(tween.a0+tween.d*k,tween.pol0+(tween.pol1-tween.pol0)*k,tween.r0+(dist-tween.r0)*k);if(tween.t>=1)tween=null;}
   const pulse=0.85+0.15*Math.sin(t*2.4);
   for(const k in gMat){cur[k]+=(target[k]-cur[k])*Math.min(1,dt*6);const v=cur[k],m=gMat[k];
@@ -336,7 +340,7 @@ function frame(){
     tmp.copy(MUTED).lerp(SEC,a).lerp(PRI,b);m.color.copy(tmp);
     m.emissive.copy(SEC).lerp(PRI,b);m.emissiveIntensity=(a*0.06+b*0.17)*(b>0.5?pulse:1);
     m.sheenColor.copy(tmp);}
-  animTick(dt);controls.update();composer.render();requestAnimationFrame(frame);}
+  animTick(dt);controls.update();composer.render();}
 frame();
 </script>
 </body>
