@@ -72,6 +72,30 @@ footer a{color:var(--sub)}
   .legend{bottom:24px;left:24px;flex-direction:row;gap:16px}
   .seg{max-width:440px}
 }
+
+.play{flex:none;border:0;border-radius:999px;padding:7px 11px;background:rgba(255,90,36,.16);color:#ffd2c2;font:650 12px/1 inherit;font-family:inherit;cursor:pointer;display:flex;align-items:center;gap:6px}
+.play svg{width:10px;height:10px;fill:currentColor}
+#player{position:fixed;left:0;right:0;bottom:0;z-index:6;border-radius:24px 24px 0 0;padding:14px 16px calc(14px + env(safe-area-inset-bottom));display:none;flex-direction:column;gap:11px}
+body.anim #player{display:flex}
+body.anim .legend,body.anim .views{display:none}
+.pl-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.pl-kicker{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--pri)}
+.pl-top h2{margin:3px 0 0;font-size:18px;letter-spacing:-.015em}
+.icon{border:0;width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.08);color:var(--txt);font-size:15px;cursor:pointer;flex:none}
+.pl-cue{font-size:21px;font-weight:700;letter-spacing:-.02em;line-height:1.2;min-height:52px;transition:opacity .25s}
+.pl-bar{display:flex;gap:4px}
+.pl-bar div{height:4px;border-radius:2px;background:rgba(255,255,255,.1);overflow:hidden}
+.pl-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--sec),var(--pri))}
+.pl-ctrl{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.pl-ctrl .seg{max-width:250px;flex:1;padding:3px}
+.pl-ctrl .seg button{padding:8px 4px;font-size:12.5px}
+.pl-btns{display:flex;gap:6px}
+.pl-btns button{border:0;height:38px;min-width:38px;padding:0 12px;border-radius:12px;background:rgba(255,255,255,.08);color:var(--txt);font:650 13px inherit;font-family:inherit;cursor:pointer}
+.pl-btns #pl-play{background:var(--pri);color:#fff;min-width:48px}
+.pl-desc{font-size:12.5px;color:var(--sub);line-height:1.45}
+.pl-desc b{color:var(--txt);font-weight:600}
+@media (max-width:899px){body.anim #sheet{display:none}}
+@media (min-width:900px){#player{left:24px;right:444px;bottom:20px;border-radius:22px;max-width:620px;margin:0 auto}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
 </head>
@@ -85,6 +109,14 @@ footer a{color:var(--sub)}
 <div class="legend"><div><i class="dot-p"></i>Primary</div><div><i class="dot-s"></i>Assist</div><div><i class="dot-n"></i>Not trained</div></div>
 <div class="views glass"><button data-v="front">Front</button><button data-v="side">Side</button><button data-v="back">Back</button></div>
 <div id="tip" class="glass"></div>
+<section id="player" class="glass">
+  <div class="pl-top"><div><div class="pl-kicker" id="pl-kicker"></div><h2 id="pl-title"></h2></div><button class="icon" id="pl-close" aria-label="Close">✕</button></div>
+  <div class="pl-cue" id="pl-cue">Loading the rig…</div>
+  <div class="pl-bar" id="pl-bar"></div>
+  <div class="pl-ctrl"><div class="seg glass" id="pl-var"><button data-v="easy">Easy</button><button data-v="medium">Medium</button><button data-v="hard">Hard</button></div>
+   <div class="pl-btns"><button id="pl-prev" aria-label="Previous">‹</button><button id="pl-play" aria-label="Play or pause">❚❚</button><button id="pl-next" aria-label="Next">›</button><button id="pl-speed">1×</button></div></div>
+  <div class="pl-desc" id="pl-desc"></div>
+</section>
 <section id="sheet" class="glass">
   <div class="grab" id="grab"><b></b></div>
   <div class="sh-head"><div><h2 id="sh-title"></h2><p id="sh-sub"></p></div><button class="clear" id="clear" hidden>Show all</button></div>
@@ -100,6 +132,7 @@ import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
+import {createAnimator} from './anim.js';
 
 const LABEL={chest:'Chest',frontDelt:'Front delts',sideDelt:'Side delts',rearDelt:'Rear delts',triceps:'Triceps',lats:'Lats',upperBack:'Upper back',biceps:'Biceps',forearms:'Forearms',abs:'Abs',hipFlexors:'Hip flexors'};
 const EX=[
@@ -107,7 +140,7 @@ const EX=[
  {id:'pike',day:'push',n:2,name:'Pike push-up ladder',orig:'Pike push-up variation',sets:'3 × 6–10 · RPT',rpt:1,cue:'Hips high, head travels between the hands toward the floor.',hard:'Pike push-up with a 4-second lowering and a 1-second pause at the floor.',med:'Standard pike push-up, hips high, no pause.',easy:'Kneeling pike push-up: knees down, hips back and up, bend the elbows.',hits:{frontDelt:2,sideDelt:1,triceps:1,chest:1,upperBack:1}},
  {id:'diamond',day:'push',n:3,name:'Diamond push-up ladder',orig:'Dips variation',sets:'3 × 6–10',rpt:0,cue:'Straight sets on one rung. Elbows brush your ribs, lower chest to the hands.',hard:'Pseudo-planche close-grip push-up: hands by the lower ribs, lean forward, elbows tight.',med:'Diamond push-up, thumbs and index fingers touching.',easy:'Knee diamond push-up.',hits:{triceps:2,chest:1,frontDelt:1}},
  {id:'sphinx',day:'push',n:4,name:'Sphinx press-up ladder',orig:'Dumbbell overhead triceps extension',sets:'3 × 6–10',rpt:0,cue:'Start on forearms, press up to straight arms by extending the elbows only.',hard:'Single-arm sphinx press: the other hand only touches the floor, alternate sides.',med:'Sphinx press-up from the toes.',easy:'Kneeling sphinx press-up.',hits:{triceps:2,forearms:1}},
- {id:'lateral',day:'push',n:5,name:'Side-lying lateral raise ladder',orig:'Lateral raises',sets:'3 × up to 20 (6–10 on hard)',rpt:0,cue:'Lead with the elbow, raise to shoulder height, slow on the way down.',hard:'Wide-hand pike push-up, hands about 1.5× shoulder width (6–10 reps).',med:'Side-plank lateral raise: forearm side plank, top arm sweeps from hip to overhead (up to 20).',easy:'Side-lying lateral raise, 3 seconds up, 3 seconds down (up to 20).',hits:{sideDelt:2,upperBack:1}},
+ {id:'lateral',day:'push',n:5,name:'Side-lying lateral raise ladder',orig:'Lateral raises',sets:'3 × up to 20 (6–10 on hard)',rpt:0,cue:'Lead with the elbow, raise to shoulder height, slow on the way down.',hard:'Wide-hand pike push-up, hands about 1.5× shoulder width (6–10 reps).',med:'Side-plank lateral raise: forearm side plank, top arm sweeps from the hip up to vertical (up to 20).',easy:'Side-lying lateral raise, 3 seconds up, 3 seconds down (up to 20).',hits:{sideDelt:2,upperBack:1}},
  {id:'pulldown',day:'pull',n:1,name:'Prone Superman pulldown ladder',orig:'Chin-up variation',sets:'3 × 6–10 · RPT',rpt:1,cue:'Lie face down, drive the elbows to your ribs like a lat pulldown, squeeze 3 seconds.',hard:'Commando-crawl pulls: drag your body forward with forearms and elbows along the floor, each pull is 1 rep.',med:'Superman pulldown: arms and legs lifted, Y to W, 3-second hold at the W.',easy:'Prone Y-to-W pulldown, chest lifted, legs down, 3-second squeeze.',hits:{lats:2,biceps:1,upperBack:1,rearDelt:1}},
  {id:'row',day:'pull',n:2,name:'Prone row ladder',orig:'Inverted rows variation',sets:'3 × 6–10 · RPT',rpt:1,cue:'Pull the shoulder blades together and down, hold each rep 2 seconds.',hard:'Y-T-W complex: three positions in a row equal 1 rep, legs lifted.',med:'W-row with chest and legs lifted, 3-second hold.',easy:'W-row: elbows at 90 degrees, chest lifted, squeeze the shoulder blades.',hits:{upperBack:2,rearDelt:1,lats:1}},
  {id:'curl',day:'pull',n:3,name:'Self-resisted curl ladder',orig:'Bicep curls',sets:'3 × 6–10',rpt:0,cue:'One hand presses down on the other wrist while it curls. You set the resistance, so make 6–10 reps hard.',hard:'Single-arm max-resistance curl with a 5-second lowering, alternate arms.',med:'Hard-resistance curl with a 4-second lowering.',easy:'Moderate-resistance curl, 3 seconds up, 3 seconds down.',hits:{biceps:2,forearms:1}},
@@ -117,9 +150,9 @@ const EX=[
 const TITLES={push:'Push day',pull:'Pull day',full:'Full program'};
 
 // ---------- state / URL ----------
-const st={s:'push',ex:null,view:'front'};
-function readHash(){const h=new URLSearchParams(location.hash.slice(1));if(TITLES[h.get('s')])st.s=h.get('s');const e=EX.find(x=>x.id===h.get('ex'));st.ex=e?e.id:null;if(e&&st.s!=='full')st.s=e.day;if(['front','back','side'].includes(h.get('view')))st.view=h.get('view');}
-function writeHash(){const p=new URLSearchParams({s:st.s});if(st.ex)p.set('ex',st.ex);if(st.view!=='front')p.set('view',st.view);history.replaceState(null,'','#'+p.toString());}
+const st={s:'push',ex:null,view:'front',play:false,v:'medium',u:null};
+function readHash(){const h=new URLSearchParams(location.hash.slice(1));if(TITLES[h.get('s')])st.s=h.get('s');const e=EX.find(x=>x.id===h.get('ex'));st.ex=e?e.id:null;if(e&&st.s!=='full')st.s=e.day;if(['front','back','side'].includes(h.get('view')))st.view=h.get('view');st.play=h.get('play')==='1'&&!!st.ex;if(['easy','medium','hard'].includes(h.get('v')))st.v=h.get('v');if(h.get('u')!==null)st.u=parseFloat(h.get('u'));}
+function writeHash(){const p=new URLSearchParams({s:st.s});if(st.ex)p.set('ex',st.ex);if(st.view!=='front'&&!st.play)p.set('view',st.view);if(st.play){p.set('play','1');if(st.v!=='medium')p.set('v',st.v);}history.replaceState(null,'','#'+p.toString());}
 readHash();
 const list=()=>EX.filter(e=>st.s==='full'||e.day===st.s);
 function levels(){const out={};const src=st.ex?EX.filter(e=>e.id===st.ex):list();for(const e of src)for(const k in e.hits)out[k]=Math.max(out[k]||0,e.hits[k]);return out;}
@@ -131,6 +164,7 @@ renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 renderer.setSize(innerWidth,innerHeight);
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
 renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 stage.appendChild(renderer.domElement);
 const scene=new THREE.Scene();
 // background gradient
@@ -144,7 +178,7 @@ controls.enableDamping=true;controls.dampingFactor=0.075;controls.enablePan=fals
 controls.minPolarAngle=Math.PI*0.28;controls.maxPolarAngle=Math.PI*0.62;
 controls.minDistance=1.3;controls.maxDistance=6.5;
 // lights
-const key=new THREE.DirectionalLight(0xfff3e8,2.6);key.position.set(-1.6,2.6,3);scene.add(key);
+const key=new THREE.DirectionalLight(0xfff3e8,2.6);key.position.set(-1.6,2.6,3);scene.add(key);scene.add(key.target);key.shadow.mapSize.setScalar(innerWidth<900?1024:2048);Object.assign(key.shadow.camera,{left:-1.4,right:1.4,top:1.4,bottom:-1.4,near:0.3,far:9});key.shadow.camera.updateProjectionMatrix();key.shadow.bias=-0.0004;key.shadow.normalBias=0.025;key.shadow.radius=4;
 const fill=new THREE.DirectionalLight(0x9db4ff,0.55);fill.position.set(2.2,1,2);scene.add(fill);
 const rimL=new THREE.DirectionalLight(0x6fa0ff,3.2);rimL.position.set(-2.5,1.8,-2.6);scene.add(rimL);
 const rimR=new THREE.DirectionalLight(0xffb48a,2.2);rimR.position.set(2.6,1.4,-2.2);scene.add(rimR);
@@ -152,7 +186,9 @@ const back=new THREE.DirectionalLight(0xffffff,1.1);back.position.set(0,2.5,-3);
 scene.add(new THREE.HemisphereLight(0x9fb0d0,0x0a0a0f,0.35));
 // floor glow disc
 {const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');const gr=g.createRadialGradient(128,128,0,128,128,128);gr.addColorStop(0,'rgba(120,140,190,.20)');gr.addColorStop(.45,'rgba(60,70,100,.10)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(0,0,256,256);
-const m=new THREE.Mesh(new THREE.PlaneGeometry(2.4,2.4),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false}));m.rotation.x=-Math.PI/2;m.position.y=0.002;scene.add(m);}
+const m=new THREE.Mesh(new THREE.PlaneGeometry(2.4,2.4),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false}));m.rotation.x=-Math.PI/2;m.position.y=0.002;scene.add(m);window.__disc=m;}
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(40,40),new THREE.MeshStandardMaterial({color:'#1b2130',roughness:.95,metalness:0}));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;floor.visible=false;scene.add(floor);const grid=new THREE.GridHelper(12,48,'#323b50','#262d3d');grid.position.y=0.002;grid.material.transparent=true;grid.material.opacity=0.55;floor.add(grid);grid.rotation.x=Math.PI/2;
+const fogCol=new THREE.Color('#0b0e15');
 
 const MUTED=new THREE.Color('#5a6272'), BONE=new THREE.Color('#5f6470'), TEND=new THREE.Color('#8a8f9c');
 const PRI=new THREE.Color('#ff3d12'), SEC=new THREE.Color('#d48f2a');
@@ -197,9 +233,10 @@ loader.load('anatomy.glb',gltf=>{
     meshes.push(o);});
   const box=new THREE.Box3().setFromObject(root);const c=box.getCenter(new THREE.Vector3());
   root.position.x-=c.x;root.position.z-=c.z;root.position.y-=box.min.y;
-  scene.add(root);
+  scene.add(root);window.__static=root;
   document.getElementById('loader').style.opacity=0;setTimeout(()=>document.getElementById('loader').remove(),650);
   window.__ready=true;
+  if(st.play&&st.ex)startAnim(st.ex,st.v);
 },e=>{if(e.total)document.getElementById('bar').style.width=(e.loaded/e.total*100)+'%';});
 
 // ---------- UI ----------
@@ -214,7 +251,7 @@ function render(){
   $('#sh-sub').textContent=ex?`${ex.sets} · replaces ${ex.orig.toLowerCase()}`:(st.s==='full'?'Push and pull, alternating 3 days a week':`${list().length} exercises · hits ${pri.join(', ')}`);
   $('#clear').hidden=!ex;
   $('#list').innerHTML=list().map(e=>`<div class="ex ${e.id===st.ex?'on':''}" data-id="${e.id}">
-   <div class="ex-top"><div class="num">${e.day==='push'?'P':'L'}${e.n}</div><div style="flex:1"><h3>${e.name}</h3><div class="rep">${e.sets} · replaces ${e.orig.toLowerCase()}</div><div class="chips">${chipHTML(e.hits)}</div></div></div>
+   <div class="ex-top"><div class="num">${e.day==='push'?'P':'L'}${e.n}</div><div style="flex:1;min-width:0"><h3>${e.name}</h3><div class="rep">${e.sets} · replaces ${e.orig.toLowerCase()}</div><div class="chips">${chipHTML(e.hits)}</div></div><button class="play" data-play="${e.id}"><svg viewBox="0 0 10 10"><path d="M1 0l9 5-9 5z"/></svg>Form</button></div>
    <div class="vars"><p class="cue">${e.cue}</p>
    <div class="var"><b>${e.rpt?'Set 1 · Hard':'Hard'}</b><span>${e.hard}</span></div>
    <div class="var"><b>${e.rpt?'Set 2 · Med':'Medium'}</b><span>${e.med}</span></div>
@@ -225,7 +262,7 @@ function render(){
   const on=document.querySelector('.ex.on');if(on)requestAnimationFrame(()=>on.scrollIntoView({block:'nearest',behavior:'smooth'}));
 }
 $('#seg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st.s=b.dataset.s;st.ex=null;render();});
-$('#list').addEventListener('click',e=>{const x=e.target.closest('.ex');if(!x)return;st.ex=st.ex===x.dataset.id?null:x.dataset.id;render();
+$('#list').addEventListener('click',e=>{const pb=e.target.closest('.play');if(pb){e.stopPropagation();startAnim(pb.dataset.play,'medium');return;}const x=e.target.closest('.ex');if(!x)return;st.ex=st.ex===x.dataset.id?null:x.dataset.id;render();
   if(st.ex){const ex=EX.find(q=>q.id===st.ex);const backish=['lats','upperBack','rearDelt','triceps'].some(k=>ex.hits[k]===2);snap(backish?'back':'front');}});
 $('#clear').addEventListener('click',()=>{st.ex=null;render();});
 document.querySelectorAll('.views button').forEach(b=>b.addEventListener('click',()=>snap(b.dataset.v)));
@@ -235,15 +272,57 @@ render();snap(st.view,true);
 // tap to name a muscle
 const ray=new THREE.Raycaster(),ptr=new THREE.Vector2();let down=null;const tip=$('#tip');let tipT=0;
 renderer.domElement.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY];});
-renderer.domElement.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>6)return;
+renderer.domElement.addEventListener('pointerup',e=>{if(st.play)return;if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>6)return;
   ptr.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(ptr,camera);const hit=ray.intersectObjects(meshes,false)[0];
   if(!hit){tip.style.opacity=0;return;}const u=hit.object.userData;const lv=u.g?(target[u.g]||0):0;
   const nice=u.label.replace(/\b(left|right) /,'').replace(/ muscle$/,'');
   tip.innerHTML=`${nice.charAt(0).toUpperCase()+nice.slice(1)}<em>${u.g?LABEL[u.g]+' · ':''}${lv===2?'primary':lv===1?'assist':'not trained today'}</em>`;
   tip.style.left=e.clientX+'px';tip.style.top=e.clientY+'px';tip.style.opacity=1;clearTimeout(tipT);tipT=setTimeout(()=>tip.style.opacity=0,2600);});
 
-addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);fit();setCam(controls.getAzimuthalAngle(),controls.getPolarAngle(),dist);});
+addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);if(st.play&&A){frameAnim(false);}else{fit();setCam(controls.getAzimuthalAngle(),controls.getPolarAngle(),dist);}});
 controls.addEventListener('start',()=>{tween=null;});
+
+
+// ---------- animation mode ----------
+let A=null,aLoading=null,lastPhase=-1;
+const animMats={muscle:matMuscle,bone:matBone,tendon:matTendon,groups:gMat};
+function ensureAnim(){if(A)return Promise.resolve(A);if(!aLoading)aLoading=createAnimator({url:'anatomy_anim.glb',jointsUrl:'joints.json',materials:animMats,onProgress:p=>{$('#pl-cue').textContent='Loading the rig… '+Math.round(p*100)+'%';}}).then(a=>{A=a;scene.add(a.root);a.root.visible=false;return a;});return aLoading;}
+function exList(){return list();}
+async function startAnim(id,v){const ex=EX.find(e=>e.id===id);if(!ex)return;st.ex=id;st.play=true;st.v=v||st.v||'medium';if(st.s!=='full')st.s=ex.day;
+  document.body.classList.add('anim');render();$('#pl-title').textContent=ex.name;$('#pl-kicker').textContent=(ex.day==='push'?'Push ':'Pull ')+ex.n+' · '+ex.sets;$('#pl-cue').textContent='Loading the rig…';
+  await ensureAnim();A.set(id,st.v);st.v=A.variant;if(st.u!=null){A.freeze=st.u;}
+  A.root.visible=true;if(window.__static)window.__static.visible=false;floor.visible=true;key.castShadow=true;window.__disc.visible=false;scene.fog=new THREE.Fog(fogCol,6,16);
+  A.playing=true;lastPhase=-1;buildBar();updVar();frameAnim(false);writeHash();window.__animReady=true;}
+function stopAnim(){st.play=false;document.body.classList.remove('anim');if(A)A.root.visible=false;if(window.__static)window.__static.visible=true;floor.visible=false;key.castShadow=false;window.__disc.visible=true;scene.fog=null;
+  key.position.set(-1.6,2.6,3);key.target.position.set(0,0,0);controls.minPolarAngle=Math.PI*0.28;controls.maxPolarAngle=Math.PI*0.62;controls.maxDistance=6.5;
+  fit();snap(st.view);render();}
+function buildBar(){$('#pl-bar').innerHTML=A.phases.map(p=>`<div style="flex:${p[1]}"><i></i></div>`).join('');}
+function updVar(){document.querySelectorAll('#pl-var button').forEach(b=>b.classList.toggle('on',b.dataset.v===A.variant));const ex=EX.find(e=>e.id===st.ex);
+  const txt={easy:ex.easy,medium:ex.med,hard:ex.hard}[A.variant];$('#pl-desc').innerHTML=`<b>${A.variant[0].toUpperCase()+A.variant.slice(1)}:</b> ${txt}`+(A.note?` <span style="opacity:.75">${A.note}</span>`:'');
+  $('#pl-play').textContent=A.playing?'❚❚':'▶';$('#pl-speed').textContent=A.speed===1?'1×':'0.5×';}
+function frameAnim(smooth){const box=A.bounds();const c=box.getCenter(new THREE.Vector3());const dir=new THREE.Vector3(...A.cam).normalize();
+  const W=innerWidth,H=innerHeight,portrait=W<900;const top=document.querySelector('header').getBoundingClientRect().bottom;const pr=$('#player').getBoundingClientRect();
+  const bottom=pr.top-8;const x1=portrait?W:W-440;const rw=x1,rh=Math.max(140,bottom-top);
+  camera.aspect=W/H;camera.setViewOffset(W,H,W/2-x1/2,H/2-(top+bottom)/2,W,H);camera.updateProjectionMatrix();
+  const right=new THREE.Vector3().crossVectors(new THREE.Vector3(0,1,0),dir).normalize();const up=new THREE.Vector3().crossVectors(dir,right).normalize();
+  let hw=0,hh=0,hd=0;const P=A.points();let r0=1e9,r1=-1e9,u0=1e9,u1=-1e9;for(const q of P){const p=q.sub(c);const a=p.dot(right),b=p.dot(up);r0=Math.min(r0,a);r1=Math.max(r1,a);u0=Math.min(u0,b);u1=Math.max(u1,b);hd=Math.max(hd,Math.abs(p.dot(dir)));}c.addScaledVector(right,(r0+r1)/2).addScaledVector(up,(u0+u1)/2);hw=(r1-r0)/2+0.09;hh=(u1-u0)/2+0.09;
+  const tn=Math.tan(camera.fov*Math.PI/360);const tv=tn*rh/H,th=tn*(W/H)*rw/W;const d=Math.max(hw/th,hh/tv)*1.02+hd*0.5;
+  if(scene.fog){scene.fog.near=d*0.85;scene.fog.far=d*2.6;}
+  controls.minPolarAngle=0.05;controls.maxPolarAngle=Math.PI*0.49;controls.maxDistance=9;
+  const pos=c.clone().addScaledVector(dir,d);key.target.position.copy(c);key.position.copy(c).add(new THREE.Vector3(-1.2,3.2,1.6));
+  if(smooth){animCam={t:0,p0:camera.position.clone(),t0:controls.target.clone(),p1:pos,t1:c};}else{controls.target.copy(c);camera.position.copy(pos);camera.lookAt(c);controls.update();}}
+let animCam=null;
+window.__t={at:t=>{A.speed=0;A.freeze=null;A.t=t;const r=A.uAt(t);lastPhase=r.i;const cue=$('#pl-cue');cue.style.transition='none';cue.style.opacity=1;cue.textContent=A.phases[r.i][2];return A.dur;},dur:()=>A.dur,V:THREE.Vector3,R:()=>({renderer,scene,composer,bloom,key,floor}),cam:()=>[camera.position.toArray(),controls.target.toArray(),camera.projectionMatrix.elements.slice(0,6)],start:startAnim,freeze:u=>{if(A){A.freeze=u;A.update(0);}},A:()=>A,frame:()=>frameAnim(false),view:(d,k)=>{A.cam=d;frameAnim(false);if(k){camera.position.sub(controls.target).multiplyScalar(k).add(controls.target);camera.lookAt(controls.target);}},skel:()=>{const s=new THREE.SkeletonHelper(A.root);s.material.depthTest=false;s.material.linewidth=3;scene.add(s);}};
+$('#pl-close').addEventListener('click',stopAnim);
+$('#pl-play').addEventListener('click',()=>{if(!A)return;A.playing=!A.playing;A.freeze=null;updVar();});
+$('#pl-speed').addEventListener('click',()=>{if(!A)return;A.speed=A.speed===1?0.5:1;updVar();});
+$('#pl-var').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!A)return;st.v=b.dataset.v;A.set(st.ex,st.v);lastPhase=-1;buildBar();updVar();frameAnim(true);writeHash();});
+function step(k){const L=exList();const i=L.findIndex(e=>e.id===st.ex);const n=L[(i+k+L.length)%L.length];startAnim(n.id,'medium').then(()=>frameAnim(true));}
+$('#pl-prev').addEventListener('click',()=>step(-1));$('#pl-next').addEventListener('click',()=>step(1));
+function animTick(dt){if(!A||!st.play||!A.root.visible)return;const r=A.update(dt);if(!r)return;
+  if(r.i!==lastPhase){lastPhase=r.i;const cue=$('#pl-cue');cue.style.opacity=0;setTimeout(()=>{cue.textContent=A.phases[r.i][2];cue.style.opacity=1;},120);}
+  const segs=document.querySelectorAll('#pl-bar i');segs.forEach((s,k)=>s.style.width=(k<r.i?100:k===r.i?r.p*100:0)+'%');
+  if(animCam){animCam.t=Math.min(1,animCam.t+dt*1.5);const k=1-Math.pow(1-animCam.t,3);camera.position.lerpVectors(animCam.p0,animCam.p1,k);controls.target.lerpVectors(animCam.t0,animCam.t1,k);if(animCam.t>=1)animCam=null;}}
 
 // ---------- loop ----------
 const clock=new THREE.Clock();const cur={};for(const k in LABEL)cur[k]=0;
@@ -257,7 +336,7 @@ function frame(){
     tmp.copy(MUTED).lerp(SEC,a).lerp(PRI,b);m.color.copy(tmp);
     m.emissive.copy(SEC).lerp(PRI,b);m.emissiveIntensity=(a*0.06+b*0.17)*(b>0.5?pulse:1);
     m.sheenColor.copy(tmp);}
-  controls.update();composer.render();requestAnimationFrame(frame);}
+  animTick(dt);controls.update();composer.render();requestAnimationFrame(frame);}
 frame();
 </script>
 </body>
